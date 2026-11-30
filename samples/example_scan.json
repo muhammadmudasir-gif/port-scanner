@@ -1,0 +1,15 @@
+{
+  "target": "127.0.0.1",
+  "ip": "127.0.0.1",
+  "scanned": 1,
+  "seconds": 0.0,
+  "open": [
+    {
+      "port": 22547,
+      "service": "unknown",
+      "banner": "SSH-2.0-RealTool",
+      "note": ""
+    }
+  ]
+}
+
