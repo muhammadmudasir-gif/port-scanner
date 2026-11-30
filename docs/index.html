@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Port Scanner — Live Demo</title>
+<meta name="description" content="Explore port scan results: what each open port means, how risky it is, and how to fix it. Pairs with a safe Python scanner." />
+<style>
+:root{--bg:#06121a;--panel:#0c1d29;--panel2:#10283a;--ink:#dcecf5;--muted:#7fa0b5;--line:#1c3a50;--accent:#22d3ee;--hi:#ff5d73;--med:#ffb020;--lo:#3ddc97;--mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(1200px 500px at 80% -10%,#0b3a4d55,transparent),var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:1020px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:-.02em}
+h1 b{color:var(--accent)}
+.sub{color:var(--muted);margin-top:6px;max-width:66ch}
+.warn{margin-top:16px;border:1px solid #ffb02066;background:#ffb02012;color:#ffd58a;border-radius:10px;padding:10px 14px;font-size:.9rem}
+.grid{display:grid;grid-template-columns:5fr 7fr;gap:18px;margin-top:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:10px}
+textarea{width:100%;min-height:290px;background:#071722;color:#bff3ff;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 var(--mono);resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 14px;font:600 .86rem system-ui;cursor:pointer;transition:.12s}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#04222a;border-color:var(--accent)}
+.err{color:#ff9aa8;font-size:.9rem;margin-top:10px;min-height:1.2em}
+.sum{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.gauge{font-size:2.2rem;font-weight:800;font-family:var(--mono)}
+.lvl{padding:3px 12px;border-radius:99px;font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+.lvl.critical{background:#ff5d7333;color:var(--hi)}.lvl.elevated{background:#ffb02033;color:var(--med)}.lvl.low{background:#3ddc9733;color:var(--lo)}.lvl.none{background:#3ddc9733;color:var(--lo)}
+.meta{color:var(--muted);font-family:var(--mono);font-size:.8rem;margin-top:6px}
+.chips{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.chip{font-size:.78rem;font-family:var(--mono);padding:3px 10px;border-radius:7px;background:var(--panel2);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+td,th{padding:10px 8px;text-align:left;vertical-align:top;border-top:1px solid var(--line);font-size:.88rem}
+th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;border-top:0}
+.port{font-family:var(--mono);font-weight:700;color:var(--accent)}
+.badge{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:6px;text-transform:uppercase}
+.badge.high{background:#ff5d7333;color:var(--hi)}.badge.medium{background:#ffb02033;color:var(--med)}.badge.low{background:#3ddc9733;color:var(--lo)}.badge.unknown{background:#7fa0b533;color:var(--muted)}
+.fix{color:#9fe8d0;font-size:.82rem;margin-top:3px}
+.ban{font-family:var(--mono);font-size:.74rem;color:var(--muted);margin-top:3px;word-break:break-all}
+.empty{color:var(--muted);text-align:center;padding:36px 0}
+code{font-family:var(--mono);background:#071722;padding:1px 6px;border-radius:5px;font-size:.85em}
+footer{margin-top:28px;font-size:.82rem;color:var(--muted)}footer a,.note a{color:var(--accent)}
+.note{margin-top:20px;font-size:.84rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Port <b>Scanner</b> results explorer</h1>
+  <p class="sub">A browser cannot open raw TCP connections, so the scanning is done by the <a href="https://github.com/muhammadmudasir-gif/port-scanner" style="color:var(--accent)">Python tool</a>. Paste its <code>--json</code> output here (or load a sample) to see what each open port means and how to harden it.</p>
+  <div class="warn"><b>Authorized targets only.</b> Scan only systems you own or have written permission to test. The Python tool refuses public addresses unless you confirm permission.</div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Scan JSON</h2>
+      <textarea id="input" spellcheck="false" aria-label="Scan JSON" placeholder='python portscan.py 192.168.1.10 --json'></textarea>
+      <div class="row">
+        <button class="primary" id="run">Explain results</button>
+        <button data-s="server">Sample: risky server</button>
+        <button data-s="web">Sample: web server</button>
+        <button data-s="clean">Sample: all closed</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </section>
+    <section class="card" aria-live="polite">
+      <h2>Exposure report</h2>
+      <div class="empty" id="empty">Load a sample to see the report.</div>
+      <div id="report" hidden>
+        <div class="sum"><div class="gauge" id="score"></div><span class="lvl" id="lvl"></span></div>
+        <div class="meta" id="meta"></div>
+        <div class="chips" id="chips"></div>
+        <div id="tbl"></div>
+      </div>
+    </section>
+  </div>
+  <p class="note">Risk ratings are general guidance, not a vulnerability assessment. Whether a port is a problem depends on what is running and who can reach it.</p>
+  <footer>Built by <a href="https://muhammadmudasir-gif.github.io/">Mudasir</a> · Project 2 of an 8-project cybersecurity series</footer>
+</div>
+<script src="analyzer.js"></script>
+<script>
+const SAMPLES = {
+ server: {target:"192.168.1.20",ip:"192.168.1.20",scanned:1024,seconds:3.41,open:[
+  {port:21,service:"ftp",banner:"220 ProFTPD 1.3.5 Server",note:""},
+  {port:22,service:"ssh",banner:"SSH-2.0-OpenSSH_7.4",note:""},
+  {port:23,service:"telnet",banner:"",note:""},
+  {port:80,service:"http",banner:"HTTP/1.1 200 OK",note:""},
+  {port:445,service:"smb",banner:"",note:""},
+  {port:3306,service:"mysql",banner:"5.7.30-log",note:""},
+  {port:3389,service:"rdp",banner:"",note:""}]},
+ web: {target:"10.0.0.8",ip:"10.0.0.8",scanned:1024,seconds:2.9,open:[
+  {port:22,service:"ssh",banner:"SSH-2.0-OpenSSH_9.6",note:""},
+  {port:80,service:"http",banner:"HTTP/1.1 301 Moved",note:""},
+  {port:443,service:"https",banner:"",note:""}]},
+ clean: {target:"127.0.0.1",ip:"127.0.0.1",scanned:1024,seconds:1.2,open:[]}
+};
+const $=(i)=>document.getElementById(i);
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function show(r){
+  $("empty").hidden=true;$("report").hidden=false;
+  $("score").textContent=r.score+" / 100";
+  $("lvl").className="lvl "+r.level;$("lvl").textContent=r.level==="none"?"no open ports":r.level+" exposure";
+  $("meta").textContent=r.target+(r.ip&&r.ip!==r.target?" ("+r.ip+")":"")+" · "+r.scanned+" ports scanned · "+r.seconds+"s";
+  $("chips").innerHTML=["high","medium","low","unknown"].filter(k=>r.counts[k]).map(k=>'<span class="chip">'+r.counts[k]+" "+k+"</span>").join("");
+  $("tbl").innerHTML=r.items.length?'<table><thead><tr><th>Port</th><th>Service</th><th>Risk</th><th>What it means</th></tr></thead><tbody>'+r.items.map(i=>
+   '<tr><td class="port">'+i.port+'</td><td>'+esc(i.service)+'</td><td><span class="badge '+i.risk+'">'+i.risk+'</span></td><td>'+esc(i.why)+'<div class="fix">Fix: '+esc(i.fix)+'</div>'+(i.banner?'<div class="ban">banner: '+esc(i.banner)+"</div>":"")+"</td></tr>").join("")+"</tbody></table>"
+   :'<div class="empty">No open ports found. Nothing exposed from this scan.</div>';
+}
+function run(){
+  $("err").textContent="";
+  const v=$("input").value.trim();
+  if(!v){$("err").textContent="Paste scan JSON first, or load a sample.";return}
+  try{show(PortAnalyzer.analyze(PortAnalyzer.parse(v)))}catch(e){$("err").textContent=e.message;$("report").hidden=true;$("empty").hidden=false;$("empty").textContent="Fix the input above to see a report."}
+}
+$("run").onclick=run;
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{$("input").value=JSON.stringify(SAMPLES[b.dataset.s],null,2);run()});
+</script>
+</body>
+</html>
